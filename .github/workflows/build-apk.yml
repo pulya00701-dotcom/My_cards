@@ -53,12 +53,22 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
 
+      - name: Rename Release APK with version
+        if: steps.keystore.outputs.has_keystore == 'true'
+        id: rename_apk
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          APK_NAME="Мои Карты_${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/${APK_NAME}"
+          echo "apk_path=app/build/outputs/apk/release/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=MoiKarty_${VERSION}" >> "$GITHUB_OUTPUT"
+
       - name: Upload Release APK artifact
         if: steps.keystore.outputs.has_keystore == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: MoiKarty-Release-APK
-          path: app/build/outputs/apk/release/app-release.apk
+          name: ${{ steps.rename_apk.outputs.artifact_name }}
+          path: ${{ steps.rename_apk.outputs.apk_path }}
           retention-days: 30
 
       - name: Build Debug APK (fallback)
