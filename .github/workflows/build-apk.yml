@@ -55,15 +55,20 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
 
-      - name: Rename Release APK with version
+      - name: Rename and compress Release APK
         if: steps.keystore.outputs.has_keystore == 'true'
         id: rename_apk
         run: |
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           APK_NAME="MoiKarty_${VERSION}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/${APK_NAME}"
+          APK_PATH="app/build/outputs/apk/release/${APK_NAME}"
+          GZ_PATH="${APK_PATH}.gz"
+          cp app/build/outputs/apk/release/app-release.apk "${APK_PATH}"
+          gzip -9 -k -f "${APK_PATH}"
+          ls -lh "${APK_PATH}" "${GZ_PATH}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "apk_path=app/build/outputs/apk/release/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_path=${APK_PATH}" >> "$GITHUB_OUTPUT"
+          echo "gz_path=${GZ_PATH}" >> "$GITHUB_OUTPUT"
           echo "artifact_name=MoiKarty_${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload Release APK artifact
@@ -81,10 +86,11 @@ jobs:
         run: |
           TAG="v${{ steps.rename_apk.outputs.version }}"
           APK="${{ steps.rename_apk.outputs.apk_path }}"
+          GZ="${{ steps.rename_apk.outputs.gz_path }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" "$APK" "$GZ" --clobber
           else
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" "$APK" "$GZ" \
               --title "Мои Карты ${{ steps.rename_apk.outputs.version }}" \
               --notes "Сборка версии ${{ steps.rename_apk.outputs.version }}"
           fi
