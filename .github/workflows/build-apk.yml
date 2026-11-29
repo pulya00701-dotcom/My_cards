@@ -60,7 +60,7 @@ jobs:
         id: rename_apk
         run: |
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
-          APK_NAME="Мои Карты_${VERSION}.apk"
+          APK_NAME="MoiKarty_${VERSION}.apk"
           cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/${APK_NAME}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "apk_path=app/build/outputs/apk/release/${APK_NAME}" >> "$GITHUB_OUTPUT"
