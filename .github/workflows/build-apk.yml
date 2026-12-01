@@ -62,13 +62,13 @@ jobs:
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           APK_NAME="MoiKarty_${VERSION}.apk"
           APK_PATH="app/build/outputs/apk/release/${APK_NAME}"
-          GZ_PATH="${APK_PATH}.gz"
+          XZ_PATH="${APK_PATH}.xz"
           cp app/build/outputs/apk/release/app-release.apk "${APK_PATH}"
-          gzip -9 -k -f "${APK_PATH}"
-          ls -lh "${APK_PATH}" "${GZ_PATH}"
+          xz -7 -e -k -f "${APK_PATH}"
+          ls -lh "${APK_PATH}" "${XZ_PATH}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "apk_path=${APK_PATH}" >> "$GITHUB_OUTPUT"
-          echo "gz_path=${GZ_PATH}" >> "$GITHUB_OUTPUT"
+          echo "xz_path=${XZ_PATH}" >> "$GITHUB_OUTPUT"
           echo "artifact_name=MoiKarty_${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload Release APK artifact
@@ -86,11 +86,11 @@ jobs:
         run: |
           TAG="v${{ steps.rename_apk.outputs.version }}"
           APK="${{ steps.rename_apk.outputs.apk_path }}"
-          GZ="${{ steps.rename_apk.outputs.gz_path }}"
+          XZ="${{ steps.rename_apk.outputs.xz_path }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$GZ" --clobber
+            gh release upload "$TAG" "$APK" "$XZ" --clobber
           else
-            gh release create "$TAG" "$APK" "$GZ" \
+            gh release create "$TAG" "$APK" "$XZ" \
               --title "Мои Карты ${{ steps.rename_apk.outputs.version }}" \
               --notes "Сборка версии ${{ steps.rename_apk.outputs.version }}"
           fi
